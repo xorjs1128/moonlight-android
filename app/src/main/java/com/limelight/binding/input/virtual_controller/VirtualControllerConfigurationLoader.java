@@ -144,14 +144,20 @@ public class VirtualControllerConfigurationLoader {
 
     private static AnalogStick createLeftStick(
             final VirtualController controller,
-            final Context context) {
-        return new LeftAnalogStick(controller, context);
+            final Context context,
+            final boolean floatingJoystick) {
+        AnalogStick stick = new LeftAnalogStick(controller, context);
+        stick.setFloatingInvisible(floatingJoystick);
+        return stick;
     }
 
     private static AnalogStick createRightStick(
             final VirtualController controller,
-            final Context context) {
-        return new RightAnalogStick(controller, context);
+            final Context context,
+            final boolean floatingJoystick) {
+        AnalogStick stick = new RightAnalogStick(controller, context);
+        stick.setFloatingInvisible(floatingJoystick);
+        return stick;
     }
 
 
@@ -285,14 +291,14 @@ public class VirtualControllerConfigurationLoader {
                     screenScale(TRIGGER_HEIGHT, height)
             );
 
-            controller.addElement(createLeftStick(controller, context),
+            controller.addElement(createLeftStick(controller, context, config.floatingJoystick),
                     screenScale(ANALOG_L_BASE_X, height),
                     screenScale(ANALOG_L_BASE_Y, height),
                     screenScale(ANALOG_SIZE, height),
                     screenScale(ANALOG_SIZE, height)
             );
 
-            controller.addElement(createRightStick(controller, context),
+            controller.addElement(createRightStick(controller, context, config.floatingJoystick),
                     screenScale(ANALOG_R_BASE_X, height) + rightDisplacement,
                     screenScale(ANALOG_R_BASE_Y, height),
                     screenScale(ANALOG_SIZE, height),

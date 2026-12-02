@@ -121,6 +121,23 @@ public class AnalogStick extends VirtualControllerElement {
     private float position_stick_x = 0;
     private float position_stick_y = 0;
 
+    /**
+     * When enabled, this stick is never drawn (not even while held), and the point where
+     * the finger first touches down inside the element becomes the stick's center for the
+     * duration of that touch. The center does not recenter while dragging; it is only
+     * re-chosen on the next touch-down. This mimics the "floating" virtual joystick style
+     * used by apps like Droideck.
+     */
+    private boolean floatingInvisible = false;
+
+    /**
+     * Active center of the stick, in element-local coordinates. Equal to the element's own
+     * center unless floatingInvisible is enabled, in which case it is set to the touch-down
+     * point each time a new touch begins.
+     */
+    private float center_x = 0;
+    private float center_y = 0;
+
     private final Paint paint = new Paint();
 
     private STICK_STATE stick_state = STICK_STATE.NO_MOVEMENT;
@@ -169,10 +186,20 @@ public class AnalogStick extends VirtualControllerElement {
         // reset stick position
         position_stick_x = getWidth() / 2;
         position_stick_y = getHeight() / 2;
+        center_x = getWidth() / 2;
+        center_y = getHeight() / 2;
     }
 
     public void addAnalogStickListener(AnalogStickListener listener) {
         listeners.add(listener);
+    }
+
+    /**
+     * Enables or disables floating/invisible mode. See the field doc on
+     * {@link #floatingInvisible} for details on the behavior.
+     */
+    public void setFloatingInvisible(boolean floatingInvisible) {
+        this.floatingInvisible = floatingInvisible;
     }
 
     private void notifyOnMovement(float x, float y) {
@@ -214,6 +241,10 @@ public class AnalogStick extends VirtualControllerElement {
         radius_dead_zone = getPercent(getCorrectWidth() / 2, 30);
         radius_analog_stick = getPercent(getCorrectWidth() / 2, 20);
 
+        // reset the default (fixed) center whenever the element is resized/repositioned
+        center_x = getWidth() / 2;
+        center_y = getHeight() / 2;
+
         super.onSizeChanged(w, h, oldw, oldh);
     }
 
@@ -221,6 +252,11 @@ public class AnalogStick extends VirtualControllerElement {
     protected void onElementDraw(Canvas canvas) {
         // set transparent background
         canvas.drawColor(Color.TRANSPARENT);
+
+        if (floatingInvisible) {
+            // Floating joystick mode: draw nothing at all, including while held.
+            return;
+        }
 
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(getDefaultStrokeWidth());
@@ -231,17 +267,17 @@ public class AnalogStick extends VirtualControllerElement {
         } else {
             paint.setColor(pressedColor);
         }
-        canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_complete, paint);
+        canvas.drawCircle(center_x, center_y, radius_complete, paint);
 
         paint.setColor(getDefaultColor());
         // draw dead zone
-        canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_dead_zone, paint);
+        canvas.drawCircle(center_x, center_y, radius_dead_zone, paint);
 
         // draw stick depending on state
         switch (stick_state) {
             case NO_MOVEMENT: {
                 paint.setColor(getDefaultColor());
-                canvas.drawCircle(getWidth() / 2, getHeight() / 2, radius_analog_stick, paint);
+                canvas.drawCircle(center_x, center_y, radius_analog_stick, paint);
                 break;
             }
             case MOVED_IN_DEAD_ZONE:
@@ -262,8 +298,8 @@ public class AnalogStick extends VirtualControllerElement {
         float correlated_x = (float) (Math.cos(Math.PI / 2 - movement_angle) * (movement_radius));
 
         // update positions
-        position_stick_x = getWidth() / 2 - correlated_x;
-        position_stick_y = getHeight() / 2 - correlated_y;
+        position_stick_x = center_x - correlated_x;
+        position_stick_y = center_y - correlated_y;
 
         // Stay active even if we're back in the deadzone because we know the user is actively
         // giving analog stick input and we don't want to snap back into the deadzone.
@@ -285,16 +321,28 @@ public class AnalogStick extends VirtualControllerElement {
         // save last click state
         CLICK_STATE lastClickState = click_state;
 
+        if (floatingInvisible && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            // Anchor the (invisible) stick's center at the touch-down point. The center then
+            // stays fixed for the rest of this touch - it is only re-chosen on the next
+            // touch-down, never while dragging.
+            center_x = event.getX();
+            center_y = event.getY();
+        }
+
         // get absolute way for each axis
-        relative_x = -(getWidth() / 2 - event.getX());
-        relative_y = -(getHeight() / 2 - event.getY());
+        relative_x = -(center_x - event.getX());
+        relative_y = -(center_y - event.getY());
 
         // get radius and angel of movement from center
         movement_radius = getMovementRadius(relative_x, relative_y);
         movement_angle = getAngle(relative_x, relative_y);
 
         // pass touch event to parent if out of outer circle
-        if (movement_radius > radius_complete && !isPressed())
+        //
+        // In floating/invisible mode there is no fixed circle to be "outside" of - any touch
+        // landing inside this element's bounds is a valid place to anchor the stick - so this
+        // check only applies to the classic fixed-center stick.
+        if (!floatingInvisible && movement_radius > radius_complete && !isPressed())
             return false;
 
         // chop radius if out of outer circle or near the edge

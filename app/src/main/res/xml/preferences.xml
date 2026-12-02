@@ -165,6 +165,12 @@
             android:summary="@string/summary_only_l3r3"
             android:title="@string/title_only_l3r3" />
         <CheckBoxPreference
+            android:defaultValue="false"
+            android:dependency="checkbox_show_onscreen_controls"
+            android:key="checkbox_floating_joystick"
+            android:summary="@string/summary_floating_joystick"
+            android:title="@string/title_floating_joystick" />
+        <CheckBoxPreference
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:defaultValue="true"

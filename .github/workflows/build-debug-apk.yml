@@ -23,8 +23,18 @@ jobs:
 
       - name: Add Android cmdline-tools to PATH
         run: |
-          SDKMANAGER_DIR=$(dirname "$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 2 -name sdkmanager -type f | head -n 1)")
-          echo "$SDKMANAGER_DIR" >> "$GITHUB_PATH"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK root: $SDK_ROOT"
+          SDKMANAGER_PATH=$(find "$SDK_ROOT/cmdline-tools" -maxdepth 2 -name sdkmanager -type f | head -n 1)
+          if [ -z "$SDKMANAGER_PATH" ]; then
+            echo "::error::Could not locate sdkmanager under $SDK_ROOT/cmdline-tools"
+            find "$SDK_ROOT" -maxdepth 3
+            exit 1
+          fi
+          echo "Found sdkmanager at: $SDKMANAGER_PATH"
+          dirname "$SDKMANAGER_PATH" >> "$GITHUB_PATH"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
 
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true

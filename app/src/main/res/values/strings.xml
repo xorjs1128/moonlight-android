@@ -209,8 +209,19 @@
     <string name="summary_checkbox_vibrate_osc">Vibrates your device to emulate rumble for the on-screen controls</string>
     <string name="title_only_l3r3">Only show L3 and R3</string>
     <string name="summary_only_l3r3">Hide all virtual buttons except L3 and R3</string>
-    <string name="title_floating_joystick">Floating invisible joysticks</string>
-    <string name="summary_floating_joystick">Hide the analog stick graphics completely. Touching anywhere in a stick\'s zone anchors the stick there instead of snapping back to a fixed position.</string>
+    <string name="stick_mode_fixed">Fixed (default)</string>
+    <string name="stick_mode_floating">Floating (invisible, anchors at touch point)</string>
+    <string name="stick_mode_trackpad">Trackpad (invisible, relative motion)</string>
+
+    <string name="title_left_stick_mode">Left stick mode</string>
+    <string name="summary_left_stick_mode">Fixed shows the normal stick graphic. Floating hides it and anchors the stick wherever you first touch. Trackpad hides it and reports relative finger motion instead, like a trackpad.</string>
+    <string name="title_hide_left_stick">Disable left stick</string>
+    <string name="summary_hide_left_stick">Completely removes the left stick from the on-screen controls</string>
+
+    <string name="title_right_stick_mode">Right stick mode</string>
+    <string name="summary_right_stick_mode">Fixed shows the normal stick graphic. Floating hides it and anchors the stick wherever you first touch. Trackpad hides it and reports relative finger motion instead, like a trackpad.</string>
+    <string name="title_hide_right_stick">Disable right stick</string>
+    <string name="summary_hide_right_stick">Completely removes the right stick from the on-screen controls</string>
     <string name="title_show_guide_button">Show Guide Button</string>
     <string name="summary_show_guide_button">Show the guide button on screen</string>
     <string name="title_reset_osc">Clear saved on-screen controls layout</string>

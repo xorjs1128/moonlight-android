@@ -19,6 +19,18 @@
         <item>3840x2160</item>
     </string-array>
 
+    <string-array name="stick_mode_names">
+        <item>@string/stick_mode_fixed</item>
+        <item>@string/stick_mode_floating</item>
+        <item>@string/stick_mode_trackpad</item>
+    </string-array>
+
+    <string-array name="stick_mode_values" translatable="false">
+        <item>fixed</item>
+        <item>floating</item>
+        <item>trackpad</item>
+    </string-array>
+
     <string-array name="fps_names">
         <item>@string/fps_30</item>
         <item>@string/fps_60</item>

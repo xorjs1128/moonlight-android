@@ -142,21 +142,31 @@ public class VirtualControllerConfigurationLoader {
         return button;
     }
 
+    private static AnalogStick.StickMode parseStickMode(String value) {
+        if ("floating".equals(value)) {
+            return AnalogStick.StickMode.FLOATING;
+        } else if ("trackpad".equals(value)) {
+            return AnalogStick.StickMode.TRACKPAD;
+        } else {
+            return AnalogStick.StickMode.FIXED;
+        }
+    }
+
     private static AnalogStick createLeftStick(
             final VirtualController controller,
             final Context context,
-            final boolean floatingJoystick) {
+            final String stickMode) {
         AnalogStick stick = new LeftAnalogStick(controller, context);
-        stick.setFloatingInvisible(floatingJoystick);
+        stick.setStickMode(parseStickMode(stickMode));
         return stick;
     }
 
     private static AnalogStick createRightStick(
             final VirtualController controller,
             final Context context,
-            final boolean floatingJoystick) {
+            final String stickMode) {
         AnalogStick stick = new RightAnalogStick(controller, context);
-        stick.setFloatingInvisible(floatingJoystick);
+        stick.setStickMode(parseStickMode(stickMode));
         return stick;
     }
 
@@ -291,19 +301,23 @@ public class VirtualControllerConfigurationLoader {
                     screenScale(TRIGGER_HEIGHT, height)
             );
 
-            controller.addElement(createLeftStick(controller, context, config.floatingJoystick),
-                    screenScale(ANALOG_L_BASE_X, height),
-                    screenScale(ANALOG_L_BASE_Y, height),
-                    screenScale(ANALOG_SIZE, height),
-                    screenScale(ANALOG_SIZE, height)
-            );
+            if (!config.hideLeftStick) {
+                controller.addElement(createLeftStick(controller, context, config.leftStickMode),
+                        screenScale(ANALOG_L_BASE_X, height),
+                        screenScale(ANALOG_L_BASE_Y, height),
+                        screenScale(ANALOG_SIZE, height),
+                        screenScale(ANALOG_SIZE, height)
+                );
+            }
 
-            controller.addElement(createRightStick(controller, context, config.floatingJoystick),
-                    screenScale(ANALOG_R_BASE_X, height) + rightDisplacement,
-                    screenScale(ANALOG_R_BASE_Y, height),
-                    screenScale(ANALOG_SIZE, height),
-                    screenScale(ANALOG_SIZE, height)
-            );
+            if (!config.hideRightStick) {
+                controller.addElement(createRightStick(controller, context, config.rightStickMode),
+                        screenScale(ANALOG_R_BASE_X, height) + rightDisplacement,
+                        screenScale(ANALOG_R_BASE_Y, height),
+                        screenScale(ANALOG_SIZE, height),
+                        screenScale(ANALOG_SIZE, height)
+                );
+            }
 
             controller.addElement(createDigitalButton(
                     VirtualControllerElement.EID_BACK,

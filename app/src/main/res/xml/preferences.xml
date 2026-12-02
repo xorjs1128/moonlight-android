@@ -164,12 +164,34 @@
             android:key="checkbox_only_show_L3R3"
             android:summary="@string/summary_only_l3r3"
             android:title="@string/title_only_l3r3" />
+        <ListPreference
+            android:key="list_left_stick_mode"
+            android:dependency="checkbox_show_onscreen_controls"
+            android:title="@string/title_left_stick_mode"
+            android:summary="@string/summary_left_stick_mode"
+            android:entries="@array/stick_mode_names"
+            android:entryValues="@array/stick_mode_values"
+            android:defaultValue="fixed" />
         <CheckBoxPreference
             android:defaultValue="false"
             android:dependency="checkbox_show_onscreen_controls"
-            android:key="checkbox_floating_joystick"
-            android:summary="@string/summary_floating_joystick"
-            android:title="@string/title_floating_joystick" />
+            android:key="checkbox_hide_left_stick"
+            android:summary="@string/summary_hide_left_stick"
+            android:title="@string/title_hide_left_stick" />
+        <ListPreference
+            android:key="list_right_stick_mode"
+            android:dependency="checkbox_show_onscreen_controls"
+            android:title="@string/title_right_stick_mode"
+            android:summary="@string/summary_right_stick_mode"
+            android:entries="@array/stick_mode_names"
+            android:entryValues="@array/stick_mode_values"
+            android:defaultValue="fixed" />
+        <CheckBoxPreference
+            android:defaultValue="false"
+            android:dependency="checkbox_show_onscreen_controls"
+            android:key="checkbox_hide_right_stick"
+            android:summary="@string/summary_hide_right_stick"
+            android:title="@string/title_hide_right_stick" />
         <CheckBoxPreference
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

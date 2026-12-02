@@ -122,21 +122,64 @@ public class AnalogStick extends VirtualControllerElement {
     private float position_stick_y = 0;
 
     /**
-     * When enabled, this stick is never drawn (not even while held), and the point where
-     * the finger first touches down inside the element becomes the stick's center for the
-     * duration of that touch. The center does not recenter while dragging; it is only
-     * re-chosen on the next touch-down. This mimics the "floating" virtual joystick style
-     * used by apps like Droideck.
+     * How this stick reports touch input.
      */
-    private boolean floatingInvisible = false;
+    public enum StickMode {
+        /** Classic stick: fixed base graphic, drawn at all times. */
+        FIXED,
+        /**
+         * Invisible stick (never drawn, even while held). The point where the finger first
+         * touches down inside the element becomes the stick's center for the duration of
+         * that touch; the center does not recenter while dragging, only on the next
+         * touch-down. Mimics the "floating" virtual joystick style used by apps like
+         * Droideck.
+         */
+        FLOATING,
+        /**
+         * Invisible, relative/mouse-like input: each touch move reports a deflection
+         * proportional to the finger's movement since the previous event rather than its
+         * distance from an anchor point, and the output decays back to zero shortly after
+         * the finger stops moving (even while still held down). Feels like dragging a
+         * finger on a trackpad.
+         */
+        TRACKPAD
+    }
+
+    private StickMode stickMode = StickMode.FIXED;
 
     /**
-     * Active center of the stick, in element-local coordinates. Equal to the element's own
-     * center unless floatingInvisible is enabled, in which case it is set to the touch-down
-     * point each time a new touch begins.
+     * Active center/anchor of the stick, in element-local coordinates. Equal to the
+     * element's own center in FIXED mode. In FLOATING mode it is set to the touch-down
+     * point once per touch. In TRACKPAD mode it is continuously updated to the previous
+     * touch point, so relative_x/relative_y below always hold the delta since the last
+     * event instead of the distance from a fixed anchor.
      */
     private float center_x = 0;
     private float center_y = 0;
+
+    /** Previous touch point in TRACKPAD mode, used to measure the delta for each new event. */
+    private float trackpad_last_x = 0;
+    private float trackpad_last_y = 0;
+
+    /** Multiplies the raw per-event touch delta in TRACKPAD mode before it is clamped. */
+    private static final float TRACKPAD_SENSITIVITY = 1.5f;
+
+    /** How long to wait after the last move event before snapping TRACKPAD output to zero. */
+    private static final long TRACKPAD_RECENTER_DELAY_MS = 80;
+
+    private final Runnable trackpadRecenterRunnable = new Runnable() {
+        @Override
+        public void run() {
+            // Finger stopped moving (but may still be down): decay the output to zero so
+            // the stick doesn't report a "stuck" deflection between move events.
+            if (stickMode == StickMode.TRACKPAD && isPressed()) {
+                movement_radius = 0;
+                movement_angle = 0;
+                updatePosition(System.currentTimeMillis());
+                invalidate();
+            }
+        }
+    };
 
     private final Paint paint = new Paint();
 
@@ -195,11 +238,10 @@ public class AnalogStick extends VirtualControllerElement {
     }
 
     /**
-     * Enables or disables floating/invisible mode. See the field doc on
-     * {@link #floatingInvisible} for details on the behavior.
+     * Sets how this stick reports touch input. See {@link StickMode} for details.
      */
-    public void setFloatingInvisible(boolean floatingInvisible) {
-        this.floatingInvisible = floatingInvisible;
+    public void setStickMode(StickMode stickMode) {
+        this.stickMode = stickMode;
     }
 
     private void notifyOnMovement(float x, float y) {
@@ -253,8 +295,8 @@ public class AnalogStick extends VirtualControllerElement {
         // set transparent background
         canvas.drawColor(Color.TRANSPARENT);
 
-        if (floatingInvisible) {
-            // Floating joystick mode: draw nothing at all, including while held.
+        if (stickMode != StickMode.FIXED) {
+            // Floating/trackpad mode: draw nothing at all, including while held.
             return;
         }
 
@@ -321,17 +363,40 @@ public class AnalogStick extends VirtualControllerElement {
         // save last click state
         CLICK_STATE lastClickState = click_state;
 
-        if (floatingInvisible && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            // Anchor the (invisible) stick's center at the touch-down point. The center then
-            // stays fixed for the rest of this touch - it is only re-chosen on the next
-            // touch-down, never while dragging.
+        if (stickMode != StickMode.FIXED && event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            // Anchor the (invisible) stick's center at the touch-down point. In FLOATING
+            // mode the center then stays fixed for the rest of this touch - it is only
+            // re-chosen on the next touch-down, never while dragging. In TRACKPAD mode it
+            // is immediately superseded on the first move event below.
             center_x = event.getX();
             center_y = event.getY();
+            removeCallbacks(trackpadRecenterRunnable);
+        }
+
+        if (stickMode == StickMode.TRACKPAD && event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+            // Re-anchor to the previous touch point before measuring, so what we measure
+            // below is the delta since the last event rather than distance from touch-down.
+            // A held-but-stationary finger then reports no new deflection.
+            center_x = trackpad_last_x;
+            center_y = trackpad_last_y;
         }
 
         // get absolute way for each axis
         relative_x = -(center_x - event.getX());
         relative_y = -(center_y - event.getY());
+
+        if (stickMode == StickMode.TRACKPAD) {
+            relative_x *= TRACKPAD_SENSITIVITY;
+            relative_y *= TRACKPAD_SENSITIVITY;
+
+            trackpad_last_x = event.getX();
+            trackpad_last_y = event.getY();
+
+            removeCallbacks(trackpadRecenterRunnable);
+            if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                postDelayed(trackpadRecenterRunnable, TRACKPAD_RECENTER_DELAY_MS);
+            }
+        }
 
         // get radius and angel of movement from center
         movement_radius = getMovementRadius(relative_x, relative_y);
@@ -339,10 +404,10 @@ public class AnalogStick extends VirtualControllerElement {
 
         // pass touch event to parent if out of outer circle
         //
-        // In floating/invisible mode there is no fixed circle to be "outside" of - any touch
+        // In floating/trackpad mode there is no fixed circle to be "outside" of - any touch
         // landing inside this element's bounds is a valid place to anchor the stick - so this
         // check only applies to the classic fixed-center stick.
-        if (!floatingInvisible && movement_radius > radius_complete && !isPressed())
+        if (stickMode == StickMode.FIXED && movement_radius > radius_complete && !isPressed())
             return false;
 
         // chop radius if out of outer circle or near the edge
@@ -375,6 +440,7 @@ public class AnalogStick extends VirtualControllerElement {
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_UP: {
                 setPressed(false);
+                removeCallbacks(trackpadRecenterRunnable);
                 break;
             }
         }

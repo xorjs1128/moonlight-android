@@ -170,6 +170,13 @@ public class PreferenceConfiguration {
     public boolean touchscreenTrackpad;
     /** One of "multitouch", "trackpad_classic" or "trackpad_artemis". */
     public String touchMode;
+    /**
+     * When true (only in "multitouch" mode), raw multi-finger touch events are forwarded
+     * directly to the host (real multi-touch passthrough) instead of being emulated as mouse
+     * clicks. Hosts that don't support receiving touch events reject this automatically and
+     * we fall back to mouse emulation, so this is safe to leave on.
+     */
+    public boolean enableMultiTouchScreen;
     public int trackpadSensitivityX;
     public int trackpadSensitivityY;
     public boolean trackpadSwapAxis;
@@ -625,6 +632,7 @@ public class PreferenceConfiguration {
         config.flipFaceButtons = prefs.getBoolean(FLIP_FACE_BUTTONS_PREF_STRING, DEFAULT_FLIP_FACE_BUTTONS);
         config.touchMode = prefs.getString(TOUCH_MODE_PREF_STRING, DEFAULT_TOUCH_MODE);
         config.touchscreenTrackpad = "trackpad_classic".equals(config.touchMode) || "trackpad_artemis".equals(config.touchMode);
+        config.enableMultiTouchScreen = "multitouch".equals(config.touchMode);
         config.trackpadSensitivityX = prefs.getInt(TRACKPAD_SENSITIVITY_X_PREF_STRING, DEFAULT_TRACKPAD_SENSITIVITY);
         config.trackpadSensitivityY = prefs.getInt(TRACKPAD_SENSITIVITY_Y_PREF_STRING, DEFAULT_TRACKPAD_SENSITIVITY);
         config.trackpadSwapAxis = prefs.getBoolean(TRACKPAD_SWAP_AXIS_PREF_STRING, DEFAULT_TRACKPAD_SWAP_AXIS);

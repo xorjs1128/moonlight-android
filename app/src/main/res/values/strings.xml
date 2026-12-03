@@ -200,7 +200,7 @@
     <string name="touch_mode_trackpad_artemis">Trackpad (Artemis-style)</string>
 
     <string name="title_touch_mode">Touchscreen mode</string>
-    <string name="summary_touch_mode">Direct touch moves the mouse to wherever you tap, like a tablet screen; drag with a second finger to scroll, and hold a finger down to engage a right click. Trackpad (classic) moves the mouse relatively and uses a 2-finger drag to scroll. Trackpad (Artemis-style) adds flick/momentum scrolling and panning, a 2-finger tap for an instant right click, and a 3-finger tap for a middle click.</string>
+    <string name="summary_touch_mode">Direct touch forwards your real finger touches straight to the host when it supports receiving touch input directly (true multi-touch, native scrolling/gestures); otherwise it falls back to moving the mouse to wherever you tap, like a tablet screen, with a second-finger drag to scroll and a held finger to engage a right click. Trackpad (classic) moves the mouse relatively and uses a 2-finger drag to scroll. Trackpad (Artemis-style) adds flick/momentum scrolling and panning, a 2-finger tap for an instant right click, and a 3-finger tap for a middle click.</string>
 
     <string name="title_seekbar_trackpad_sensitivity_x">Trackpad horizontal sensitivity</string>
     <string name="summary_seekbar_trackpad_sensitivity_x">Only applies to the Artemis-style trackpad</string>

@@ -2041,14 +2041,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     return true;
                 }
 
-                // TODO: Re-enable native touch when have a better solution for handling
-                // cancelled touches from Android gestures and 3 finger taps to activate
-                // the software keyboard.
-                /*if (!prefConfig.touchscreenTrackpad && trySendTouchEvent(view, event)) {
+                // The 3-finger gesture case above already returns before we get here, so it's
+                // safe to try native (real) multi-touch passthrough now. This only takes
+                // effect on hosts that actually support receiving raw touch events (e.g. a
+                // touch-aware app, or Sunshine with native touch enabled); trySendTouchEvent()
+                // returns false otherwise, and we fall through to the mouse-emulated touch
+                // contexts below exactly as before.
+                if (prefConfig.enableMultiTouchScreen && !prefConfig.touchscreenTrackpad && trySendTouchEvent(view, event)) {
                     // If this host supports touch events and absolute touch is enabled,
                     // send it directly as a touch event.
                     return true;
-                }*/
+                }
 
                 TouchContext context = getTouchContext(actionIndex);
                 if (context == null) {

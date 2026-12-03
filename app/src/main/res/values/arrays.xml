@@ -19,6 +19,18 @@
         <item>3840x2160</item>
     </string-array>
 
+    <string-array name="touch_mode_names">
+        <item>@string/touch_mode_multitouch</item>
+        <item>@string/touch_mode_trackpad_classic</item>
+        <item>@string/touch_mode_trackpad_artemis</item>
+    </string-array>
+
+    <string-array name="touch_mode_values" translatable="false">
+        <item>multitouch</item>
+        <item>trackpad_classic</item>
+        <item>trackpad_artemis</item>
+    </string-array>
+
     <string-array name="stick_mode_names">
         <item>@string/stick_mode_fixed</item>
         <item>@string/stick_mode_floating</item>

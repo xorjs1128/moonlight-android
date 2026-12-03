@@ -195,8 +195,19 @@
     <string name="summary_checkbox_gamepad_motion_fallback">Uses your device\'s built-in motion sensors if gamepad sensors are not supported by your connected gamepad or your Android version.\nNote: Enabling this option may cause your gamepad to appear as a PlayStation controller on the host.</string>
 
     <string name="category_input_settings">Input Settings</string>
-    <string name="title_checkbox_touchscreen_trackpad">Use the touchscreen as a trackpad</string>
-    <string name="summary_checkbox_touchscreen_trackpad">If enabled, the touchscreen acts like a trackpad. If disabled, the touchscreen directly controls the mouse cursor.</string>
+    <string name="touch_mode_multitouch">Direct touch (tablet-style)</string>
+    <string name="touch_mode_trackpad_classic">Trackpad (classic)</string>
+    <string name="touch_mode_trackpad_artemis">Trackpad (Artemis-style)</string>
+
+    <string name="title_touch_mode">Touchscreen mode</string>
+    <string name="summary_touch_mode">Direct touch moves the mouse to wherever you tap, like a tablet screen; drag with a second finger to scroll, and hold a finger down to engage a right click. Trackpad (classic) moves the mouse relatively and uses a 2-finger drag to scroll. Trackpad (Artemis-style) adds flick/momentum scrolling and panning, a 2-finger tap for an instant right click, and a 3-finger tap for a middle click.</string>
+
+    <string name="title_seekbar_trackpad_sensitivity_x">Trackpad horizontal sensitivity</string>
+    <string name="summary_seekbar_trackpad_sensitivity_x">Only applies to the Artemis-style trackpad</string>
+    <string name="title_seekbar_trackpad_sensitivity_y">Trackpad vertical sensitivity</string>
+    <string name="summary_seekbar_trackpad_sensitivity_y">Only applies to the Artemis-style trackpad</string>
+    <string name="title_checkbox_trackpad_swap_axis">Swap trackpad X/Y axis</string>
+    <string name="summary_checkbox_trackpad_swap_axis">Only applies to the Artemis-style trackpad</string>
     <string name="title_checkbox_absolute_mouse_mode">Remote desktop mouse mode</string>
     <string name="summary_checkbox_absolute_mouse_mode">This can make mouse acceleration behave more naturally for remote desktop usage, but it is incompatible with many games.</string>
     <string name="title_checkbox_mouse_nav_buttons">Enable back and forward mouse buttons</string>

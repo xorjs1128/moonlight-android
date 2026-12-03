@@ -9,6 +9,7 @@ import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.touch.AbsoluteTouchContext;
 import com.limelight.binding.input.touch.RelativeTouchContext;
+import com.limelight.binding.input.touch.TrackpadContext;
 import com.limelight.binding.input.driver.UsbDriverService;
 import com.limelight.binding.input.evdev.EvdevListener;
 import com.limelight.binding.input.touch.TouchContext;
@@ -494,13 +495,21 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         // Initialize touch contexts
         for (int i = 0; i < touchContextMap.length; i++) {
-            if (!prefConfig.touchscreenTrackpad) {
-                touchContextMap[i] = new AbsoluteTouchContext(conn, i, streamView);
+            if ("trackpad_artemis".equals(prefConfig.touchMode)) {
+                touchContextMap[i] = new TrackpadContext(conn, i,
+                        prefConfig.trackpadSwapAxis,
+                        prefConfig.trackpadSensitivityX,
+                        prefConfig.trackpadSensitivityY);
             }
-            else {
+            else if ("trackpad_classic".equals(prefConfig.touchMode)) {
                 touchContextMap[i] = new RelativeTouchContext(conn, i,
                         REFERENCE_HORIZ_RES, REFERENCE_VERT_RES,
                         streamView, prefConfig);
+            }
+            else {
+                // "multitouch": direct/tablet-style touch. Long-press engages a right click
+                // and a second finger drags to scroll, like a tablet screen.
+                touchContextMap[i] = new AbsoluteTouchContext(conn, i, streamView);
             }
         }
 

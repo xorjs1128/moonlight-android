@@ -129,11 +129,37 @@
     </PreferenceCategory>
     <PreferenceCategory android:title="@string/category_input_settings"
         android:key="category_input_settings">
+        <ListPreference
+            android:key="list_touch_mode"
+            android:title="@string/title_touch_mode"
+            android:summary="@string/summary_touch_mode"
+            android:entries="@array/touch_mode_names"
+            android:entryValues="@array/touch_mode_values"
+            android:defaultValue="multitouch" />
+        <com.limelight.preferences.SeekBarPreference
+            android:key="seekbar_trackpad_sensitivity_x"
+            android:dependency="list_touch_mode"
+            android:defaultValue="100"
+            seekbar:min="10"
+            android:max="300"
+            android:summary="@string/summary_seekbar_trackpad_sensitivity_x"
+            android:text="@string/suffix_seekbar_deadzone"
+            android:title="@string/title_seekbar_trackpad_sensitivity_x"/>
+        <com.limelight.preferences.SeekBarPreference
+            android:key="seekbar_trackpad_sensitivity_y"
+            android:dependency="list_touch_mode"
+            android:defaultValue="100"
+            seekbar:min="10"
+            android:max="300"
+            android:summary="@string/summary_seekbar_trackpad_sensitivity_y"
+            android:text="@string/suffix_seekbar_deadzone"
+            android:title="@string/title_seekbar_trackpad_sensitivity_y"/>
         <CheckBoxPreference
-            android:key="checkbox_touchscreen_trackpad"
-            android:title="@string/title_checkbox_touchscreen_trackpad"
-            android:summary="@string/summary_checkbox_touchscreen_trackpad"
-            android:defaultValue="true" />
+            android:key="checkbox_trackpad_swap_axis"
+            android:dependency="list_touch_mode"
+            android:defaultValue="false"
+            android:summary="@string/summary_checkbox_trackpad_swap_axis"
+            android:title="@string/title_checkbox_trackpad_swap_axis" />
         <CheckBoxPreference
             android:key="checkbox_mouse_nav_buttons"
             android:title="@string/title_checkbox_mouse_nav_buttons"

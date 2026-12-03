@@ -219,6 +219,12 @@
             android:summary="@string/summary_hide_right_stick"
             android:title="@string/title_hide_right_stick" />
         <CheckBoxPreference
+            android:defaultValue="true"
+            android:dependency="checkbox_show_onscreen_controls"
+            android:key="checkbox_group_face_buttons"
+            android:summary="@string/summary_group_face_buttons"
+            android:title="@string/title_group_face_buttons" />
+        <CheckBoxPreference
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:defaultValue="true"

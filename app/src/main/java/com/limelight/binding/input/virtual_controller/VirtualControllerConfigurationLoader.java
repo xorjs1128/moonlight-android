@@ -15,6 +15,8 @@ import com.limelight.preferences.PreferenceConfiguration;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.Arrays;
+
 public class VirtualControllerConfigurationLoader {
     public static final String OSC_PREFERENCE = "OSC";
 
@@ -227,45 +229,54 @@ public class VirtualControllerConfigurationLoader {
                     screenScale(DPAD_SIZE, height)
             );
 
-            controller.addElement(createDigitalButton(
+            DigitalButton btnA = createDigitalButton(
                     VirtualControllerElement.EID_A,
                     !config.flipFaceButtons ? ControllerPacket.A_FLAG : ControllerPacket.B_FLAG, 0, 1,
-                    !config.flipFaceButtons ? "A" : "B", -1, controller, context),
+                    !config.flipFaceButtons ? "A" : "B", -1, controller, context);
+            controller.addElement(btnA,
                     screenScale(BUTTON_BASE_X, height) + rightDisplacement,
                     screenScale(BUTTON_BASE_Y + 2 * BUTTON_SIZE, height),
                     screenScale(BUTTON_SIZE, height),
                     screenScale(BUTTON_SIZE, height)
             );
 
-            controller.addElement(createDigitalButton(
+            DigitalButton btnB = createDigitalButton(
                     VirtualControllerElement.EID_B,
                     config.flipFaceButtons ? ControllerPacket.A_FLAG : ControllerPacket.B_FLAG, 0, 1,
-                    config.flipFaceButtons ? "A" : "B", -1, controller, context),
+                    config.flipFaceButtons ? "A" : "B", -1, controller, context);
+            controller.addElement(btnB,
                     screenScale(BUTTON_BASE_X + BUTTON_SIZE, height) + rightDisplacement,
                     screenScale(BUTTON_BASE_Y + BUTTON_SIZE, height),
                     screenScale(BUTTON_SIZE, height),
                     screenScale(BUTTON_SIZE, height)
             );
 
-            controller.addElement(createDigitalButton(
+            DigitalButton btnX = createDigitalButton(
                     VirtualControllerElement.EID_X,
                     !config.flipFaceButtons ? ControllerPacket.X_FLAG : ControllerPacket.Y_FLAG, 0, 1,
-                    !config.flipFaceButtons ? "X" : "Y", -1, controller, context),
+                    !config.flipFaceButtons ? "X" : "Y", -1, controller, context);
+            controller.addElement(btnX,
                     screenScale(BUTTON_BASE_X - BUTTON_SIZE, height) + rightDisplacement,
                     screenScale(BUTTON_BASE_Y + BUTTON_SIZE, height),
                     screenScale(BUTTON_SIZE, height),
                     screenScale(BUTTON_SIZE, height)
             );
 
-            controller.addElement(createDigitalButton(
+            DigitalButton btnY = createDigitalButton(
                     VirtualControllerElement.EID_Y,
                     config.flipFaceButtons ? ControllerPacket.X_FLAG : ControllerPacket.Y_FLAG, 0, 1,
-                    config.flipFaceButtons ? "X" : "Y", -1, controller, context),
+                    config.flipFaceButtons ? "X" : "Y", -1, controller, context);
+            controller.addElement(btnY,
                     screenScale(BUTTON_BASE_X, height) + rightDisplacement,
                     screenScale(BUTTON_BASE_Y, height),
                     screenScale(BUTTON_SIZE, height),
                     screenScale(BUTTON_SIZE, height)
             );
+
+            // Let dragging any one of A/B/X/Y in the editor move/resize all four together
+            // (see PreferenceConfiguration.groupFaceButtons for what this does and why).
+            controller.setGroupFaceButtons(config.groupFaceButtons);
+            controller.setFaceButtonGroup(Arrays.asList(btnA, btnB, btnX, btnY));
 
             controller.addElement(createLeftTrigger(
                     1, "LT", -1, controller, context),

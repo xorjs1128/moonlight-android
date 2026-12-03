@@ -249,24 +249,36 @@ public abstract class VirtualControllerElement extends View {
                 else if (virtualController.getControllerMode() == VirtualController.ControllerMode.ResizeButtons)
                     actionEnableResize();
 
+                if (virtualController.isGroupEditTarget(this)) {
+                    virtualController.beginGroupGesture(this, position_pressed_x, position_pressed_y);
+                }
+
                 return true;
             }
             case MotionEvent.ACTION_MOVE: {
                 switch (currentMode) {
                     case Move: {
-                        moveElement(
-                                (int) position_pressed_x,
-                                (int) position_pressed_y,
-                                (int) event.getX(),
-                                (int) event.getY());
+                        if (virtualController.isGroupEditTarget(this)) {
+                            virtualController.applyGroupMove(this, event.getX(), event.getY());
+                        } else {
+                            moveElement(
+                                    (int) position_pressed_x,
+                                    (int) position_pressed_y,
+                                    (int) event.getX(),
+                                    (int) event.getY());
+                        }
                         break;
                     }
                     case Resize: {
-                        resizeElement(
-                                (int) position_pressed_x,
-                                (int) position_pressed_y,
-                                (int) event.getX(),
-                                (int) event.getY());
+                        if (virtualController.isGroupEditTarget(this)) {
+                            virtualController.applyGroupResize(this, event.getX(), event.getY());
+                        } else {
+                            resizeElement(
+                                    (int) position_pressed_x,
+                                    (int) position_pressed_y,
+                                    (int) event.getX(),
+                                    (int) event.getY());
+                        }
                         break;
                     }
                     case Normal: {

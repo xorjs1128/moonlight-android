@@ -233,6 +233,8 @@
     <string name="summary_right_stick_mode">Fixed shows the normal stick graphic. Floating hides it and anchors the stick wherever you first touch. Trackpad hides it and reports relative finger motion instead, like a trackpad.</string>
     <string name="title_hide_right_stick">Disable right stick</string>
     <string name="summary_hide_right_stick">Completely removes the right stick from the on-screen controls</string>
+    <string name="title_group_face_buttons">Link A/B/X/Y buttons</string>
+    <string name="summary_group_face_buttons">While editing, dragging any one of the A/B/X/Y buttons moves or resizes all four together as a single cross shape, keeping their spacing and relative size in sync. Resizing always keeps their proportions fixed. Turn this off to position and size each button independently again.</string>
     <string name="title_show_guide_button">Show Guide Button</string>
     <string name="summary_show_guide_button">Show the guide button on screen</string>
     <string name="title_reset_osc">Clear saved on-screen controls layout</string>

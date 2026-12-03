@@ -18,7 +18,9 @@ import com.limelight.R;
 import com.limelight.binding.input.ControllerHandler;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class VirtualController {
     public static class ControllerInputContext {
@@ -58,6 +60,22 @@ public class VirtualController {
     private Button buttonConfigure = null;
 
     private List<VirtualControllerElement> elements = new ArrayList<>();
+
+    // --- Linked A/B/X/Y face-button group editing ---
+    //
+    // When enabled, dragging any one of the face buttons in Move/Resize mode moves or
+    // resizes the whole group together (as a rigid cross/diamond shape) instead of just
+    // that one button, so position and relative size never drift out of sync between them.
+    private boolean groupFaceButtons = true;
+    private List<VirtualControllerElement> faceButtonGroup = new ArrayList<>();
+
+    // Snapshot of the group's layout at the start of the current move/resize gesture, so
+    // every move event recomputes the whole group from a fixed reference instead of
+    // compounding rounding error onto the previous event's result.
+    private final Map<VirtualControllerElement, int[]> groupGestureSnapshot = new HashMap<>();
+    private float groupGestureCenterX, groupGestureCenterY;
+    private float groupGestureStartTouchX, groupGestureStartTouchY;
+    private double groupGestureStartDistance;
 
     public VirtualController(final ControllerHandler controllerHandler, FrameLayout layout, final Context context) {
         this.controllerHandler = controllerHandler;
@@ -123,8 +141,115 @@ public class VirtualController {
             frame_layout.removeView(element);
         }
         elements.clear();
+        faceButtonGroup.clear();
+        groupGestureSnapshot.clear();
 
         frame_layout.removeView(buttonConfigure);
+    }
+
+    public void setGroupFaceButtons(boolean enabled) {
+        this.groupFaceButtons = enabled;
+    }
+
+    public void setFaceButtonGroup(List<VirtualControllerElement> group) {
+        this.faceButtonGroup = group;
+    }
+
+    /**
+     * Whether a move/resize drag starting on this element should be treated as a group
+     * gesture (i.e. it's one of the linked A/B/X/Y buttons and grouping is enabled).
+     */
+    boolean isGroupEditTarget(VirtualControllerElement element) {
+        return groupFaceButtons && faceButtonGroup.size() > 1 && faceButtonGroup.contains(element);
+    }
+
+    /**
+     * Called on ACTION_DOWN for a group member: snapshots every member's current layout and
+     * the touch point, as the fixed reference for the rest of this gesture.
+     */
+    void beginGroupGesture(VirtualControllerElement pressedElement, float touchLocalX, float touchLocalY) {
+        groupGestureSnapshot.clear();
+
+        float sumCenterX = 0, sumCenterY = 0;
+        for (VirtualControllerElement member : faceButtonGroup) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) member.getLayoutParams();
+            groupGestureSnapshot.put(member, new int[]{lp.leftMargin, lp.topMargin, lp.width, lp.height});
+            sumCenterX += lp.leftMargin + lp.width / 2f;
+            sumCenterY += lp.topMargin + lp.height / 2f;
+        }
+        groupGestureCenterX = sumCenterX / faceButtonGroup.size();
+        groupGestureCenterY = sumCenterY / faceButtonGroup.size();
+
+        groupGestureStartTouchX = pressedElement.getX() + touchLocalX;
+        groupGestureStartTouchY = pressedElement.getY() + touchLocalY;
+        groupGestureStartDistance = Math.max(1.0,
+                distance(groupGestureStartTouchX, groupGestureStartTouchY, groupGestureCenterX, groupGestureCenterY));
+    }
+
+    /** Translates every group member by the same amount, keeping the cross shape rigid. */
+    void applyGroupMove(VirtualControllerElement pressedElement, float touchLocalX, float touchLocalY) {
+        float currentTouchX = pressedElement.getX() + touchLocalX;
+        float currentTouchY = pressedElement.getY() + touchLocalY;
+        float dx = currentTouchX - groupGestureStartTouchX;
+        float dy = currentTouchY - groupGestureStartTouchY;
+
+        for (VirtualControllerElement member : faceButtonGroup) {
+            int[] snap = groupGestureSnapshot.get(member);
+            if (snap == null) {
+                continue;
+            }
+
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) member.getLayoutParams();
+            lp.leftMargin = Math.max(0, Math.round(snap[0] + dx));
+            lp.topMargin = Math.max(0, Math.round(snap[1] + dy));
+            lp.rightMargin = 0;
+            lp.bottomMargin = 0;
+            member.requestLayout();
+        }
+    }
+
+    /**
+     * Scales every group member (size and distance from the group's center) by the same
+     * factor, derived from how far the dragged button has moved from the group's center
+     * relative to where it started. This always preserves the group's proportions - only
+     * its overall size changes.
+     */
+    void applyGroupResize(VirtualControllerElement pressedElement, float touchLocalX, float touchLocalY) {
+        float currentTouchX = pressedElement.getX() + touchLocalX;
+        float currentTouchY = pressedElement.getY() + touchLocalY;
+        double currentDistance = distance(currentTouchX, currentTouchY, groupGestureCenterX, groupGestureCenterY);
+
+        // Clamp so one drag can't collapse the group to nothing or blow it up off-screen.
+        double scale = Math.max(0.3, Math.min(currentDistance / groupGestureStartDistance, 4.0));
+
+        for (VirtualControllerElement member : faceButtonGroup) {
+            int[] snap = groupGestureSnapshot.get(member);
+            if (snap == null) {
+                continue;
+            }
+
+            int newWidth = (int) Math.max(20, Math.round(snap[2] * scale));
+            int newHeight = (int) Math.max(20, Math.round(snap[3] * scale));
+
+            double origCenterX = snap[0] + snap[2] / 2.0;
+            double origCenterY = snap[1] + snap[3] / 2.0;
+            double newCenterX = groupGestureCenterX + (origCenterX - groupGestureCenterX) * scale;
+            double newCenterY = groupGestureCenterY + (origCenterY - groupGestureCenterY) * scale;
+
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) member.getLayoutParams();
+            lp.leftMargin = Math.max(0, (int) Math.round(newCenterX - newWidth / 2.0));
+            lp.topMargin = Math.max(0, (int) Math.round(newCenterY - newHeight / 2.0));
+            lp.width = newWidth;
+            lp.height = newHeight;
+            lp.rightMargin = 0;
+            lp.bottomMargin = 0;
+            member.requestLayout();
+        }
+    }
+
+    private static double distance(double x1, double y1, double x2, double y2) {
+        double dx = x1 - x2, dy = y1 - y2;
+        return Math.sqrt(dx * dx + dy * dy);
     }
 
     public void setOpacity(int opacity) {

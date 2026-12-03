@@ -176,7 +176,8 @@ public class AnalogStick extends VirtualControllerElement {
                 movement_radius = 0;
                 movement_angle = 0;
                 updatePosition(System.currentTimeMillis());
-                invalidate();
+                // No invalidate() here: TRACKPAD sticks are never drawn, so there's
+                // nothing for a redraw to show.
             }
         }
     };
@@ -392,7 +393,11 @@ public class AnalogStick extends VirtualControllerElement {
             trackpad_last_x = event.getX();
             trackpad_last_y = event.getY();
 
-            removeCallbacks(trackpadRecenterRunnable);
+            // ACTION_DOWN already cleared this callback above; avoid scanning/clearing the
+            // Handler queue a second time for the same event.
+            if (event.getActionMasked() != MotionEvent.ACTION_DOWN) {
+                removeCallbacks(trackpadRecenterRunnable);
+            }
             if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
                 postDelayed(trackpadRecenterRunnable, TRACKPAD_RECENTER_DELAY_MS);
             }
@@ -455,8 +460,15 @@ public class AnalogStick extends VirtualControllerElement {
             // not longer pressed reset analog stick
             notifyOnMovement(0, 0);
         }
-        // refresh view
-        invalidate();
+
+        // Refresh the view, but only when something is actually visible to redraw.
+        // onElementDraw() is a no-op for FLOATING/TRACKPAD sticks (they're never drawn,
+        // even while held), so invalidating on every ACTION_MOVE while dragging one would
+        // just schedule a draw pass that paints nothing - wasted work on the hottest path
+        // this element has.
+        if (stickMode == StickMode.FIXED) {
+            invalidate();
+        }
         // accept the touch event
         return true;
     }

@@ -224,9 +224,6 @@
     <string name="stick_mode_floating">Floating (invisible, anchors at touch point)</string>
     <string name="stick_mode_trackpad">Trackpad (invisible, relative motion)</string>
 
-    <string name="osc_controller_type_xbox">Xbox</string>
-    <string name="osc_controller_type_dualsense">DualSense</string>
-
     <string name="title_left_stick_mode">Left stick mode</string>
     <string name="summary_left_stick_mode">Fixed shows the normal stick graphic. Floating hides it and anchors the stick wherever you first touch. Trackpad hides it and reports relative finger motion instead, like a trackpad.</string>
     <string name="title_hide_left_stick">Disable left stick</string>
@@ -238,8 +235,6 @@
     <string name="summary_hide_right_stick">Completely removes the right stick from the on-screen controls</string>
     <string name="title_group_face_buttons">Link A/B/X/Y buttons</string>
     <string name="summary_group_face_buttons">While editing, dragging any one of the A/B/X/Y buttons moves or resizes all four together as a single cross shape, keeping their spacing and relative size in sync. Resizing always keeps their proportions fixed. Turn this off to position and size each button independently again.</string>
-    <string name="title_osc_controller_type">On-screen controller type</string>
-    <string name="summary_osc_controller_type">What kind of controller the on-screen virtual controller reports itself as to the PC/host. Some games only show the right button prompts, or only recognize certain inputs, when it reports as a PlayStation-style (DualSense) pad instead of an Xbox pad. This doesn\'t add a touchpad button - it only changes what type the host thinks it\'s talking to.</string>
     <string name="title_show_guide_button">Show Guide Button</string>
     <string name="summary_show_guide_button">Show the guide button on screen</string>
     <string name="title_reset_osc">Clear saved on-screen controls layout</string>

@@ -63,7 +63,6 @@ public class PreferenceConfiguration {
     private static final String VIBRATE_FALLBACK_STRENGTH_PREF_STRING = "seekbar_vibrate_fallback_strength";
     private static final String FLIP_FACE_BUTTONS_PREF_STRING = "checkbox_flip_face_buttons";
     private static final String GROUP_FACE_BUTTONS_PREF_STRING = "checkbox_group_face_buttons";
-    private static final String OSC_CONTROLLER_TYPE_PREF_STRING = "list_osc_controller_type";
     private static final String TOUCH_MODE_PREF_STRING = "list_touch_mode";
     private static final String TRACKPAD_SENSITIVITY_X_PREF_STRING = "seekbar_trackpad_sensitivity_x";
     private static final String TRACKPAD_SENSITIVITY_Y_PREF_STRING = "seekbar_trackpad_sensitivity_y";
@@ -96,7 +95,6 @@ public class PreferenceConfiguration {
     private static final String STICK_MODE_DEFAULT = "fixed";
     private static final boolean HIDE_STICK_DEFAULT = false;
     private static final boolean GROUP_FACE_BUTTONS_DEFAULT = true;
-    private static final String OSC_CONTROLLER_TYPE_DEFAULT = "xbox";
     private static final boolean SHOW_GUIDE_BUTTON_DEFAULT = true;
     private static final boolean DEFAULT_ENABLE_HDR = false;
     private static final boolean DEFAULT_ENABLE_PIP = false;
@@ -165,12 +163,6 @@ public class PreferenceConfiguration {
      * dragged independently. Resizing always preserves the group's aspect ratio.
      */
     public boolean groupFaceButtons;
-    /**
-     * Controller type the on-screen virtual controller reports itself as to the host:
-     * "xbox" or "dualsense". The OSC never sends real touchpad input either way - this
-     * only changes what type/button prompts the host and games think they're talking to.
-     */
-    public String oscControllerType;
     public boolean showGuideButton;
     public boolean enableHdr;
     public boolean enablePip;
@@ -648,7 +640,6 @@ public class PreferenceConfiguration {
         config.vibrateFallbackToDeviceStrength = prefs.getInt(VIBRATE_FALLBACK_STRENGTH_PREF_STRING, DEFAULT_VIBRATE_FALLBACK_STRENGTH);
         config.flipFaceButtons = prefs.getBoolean(FLIP_FACE_BUTTONS_PREF_STRING, DEFAULT_FLIP_FACE_BUTTONS);
         config.groupFaceButtons = prefs.getBoolean(GROUP_FACE_BUTTONS_PREF_STRING, GROUP_FACE_BUTTONS_DEFAULT);
-        config.oscControllerType = prefs.getString(OSC_CONTROLLER_TYPE_PREF_STRING, OSC_CONTROLLER_TYPE_DEFAULT);
         config.touchMode = prefs.getString(TOUCH_MODE_PREF_STRING, DEFAULT_TOUCH_MODE);
         config.touchscreenTrackpad = "trackpad_classic".equals(config.touchMode) || "trackpad_artemis".equals(config.touchMode);
         config.enableMultiTouchScreen = "multitouch".equals(config.touchMode);

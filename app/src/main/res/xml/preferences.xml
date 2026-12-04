@@ -224,14 +224,6 @@
             android:key="checkbox_group_face_buttons"
             android:summary="@string/summary_group_face_buttons"
             android:title="@string/title_group_face_buttons" />
-        <ListPreference
-            android:key="list_osc_controller_type"
-            android:dependency="checkbox_show_onscreen_controls"
-            android:title="@string/title_osc_controller_type"
-            android:summary="@string/summary_osc_controller_type"
-            android:entries="@array/osc_controller_type_names"
-            android:entryValues="@array/osc_controller_type_values"
-            android:defaultValue="xbox" />
         <CheckBoxPreference
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

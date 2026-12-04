@@ -43,16 +43,6 @@
         <item>trackpad</item>
     </string-array>
 
-    <string-array name="osc_controller_type_names">
-        <item>@string/osc_controller_type_xbox</item>
-        <item>@string/osc_controller_type_dualsense</item>
-    </string-array>
-
-    <string-array name="osc_controller_type_values" translatable="false">
-        <item>xbox</item>
-        <item>dualsense</item>
-    </string-array>
-
     <string-array name="fps_names">
         <item>@string/fps_30</item>
         <item>@string/fps_60</item>

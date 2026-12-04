@@ -221,6 +221,9 @@
     <string name="stick_mode_floating">플로팅 (보이지 않음, 터치 지점이 중심)</string>
     <string name="stick_mode_trackpad">트랙패드 (보이지 않음, 상대 움직임)</string>
 
+    <string name="osc_controller_type_xbox">Xbox</string>
+    <string name="osc_controller_type_dualsense">듀얼센스</string>
+
     <string name="title_left_stick_mode">왼쪽 스틱 모드</string>
     <string name="summary_left_stick_mode">고정은 일반 스틱 그래픽을 표시합니다. 플로팅은 그래픽을 숨기고 처음 터치한 지점을 스틱 중심으로 고정합니다. 트랙패드는 그래픽을 숨기고, 손가락의 상대적인 움직임을 그대로 입력값으로 변환합니다(트랙패드처럼).</string>
     <string name="title_hide_left_stick">왼쪽 스틱 끄기</string>
@@ -232,6 +235,8 @@
     <string name="summary_hide_right_stick">화면 컨트롤에서 오른쪽 스틱을 완전히 제거합니다</string>
     <string name="title_group_face_buttons">A/B/X/Y 버튼 연결</string>
     <string name="summary_group_face_buttons">편집 중 A/B/X/Y 버튼 중 아무거나 드래그하면 네 개가 십자(다이아몬드) 모양 그대로 함께 이동하거나 크기가 조절되어, 간격과 서로 간의 크기 비율이 항상 맞습니다. 크기를 조절할 때는 비율이 항상 고정됩니다. 끄면 예전처럼 각 버튼을 따로 움직이고 크기를 바꿀 수 있습니다.</string>
+    <string name="title_osc_controller_type">화면 가상 컨트롤러 타입</string>
+    <string name="summary_osc_controller_type">화면 가상 컨트롤러가 PC/호스트에게 자신을 어떤 컨트롤러로 알릴지 정합니다. 일부 게임은 Xbox 패드가 아니라 플레이스테이션 계열(듀얼센스) 패드로 인식될 때만 올바른 버튼 아이콘을 보여주거나 일부 입력을 인식합니다. 터치패드 버튼이 새로 생기는 건 아니고, 호스트가 인식하는 타입만 바뀝니다.</string>
     <string name="summary_checkbox_flip_face_buttons">컨트롤러 및 가상 컨트롤러의 A / B 와 X / Y 버튼을 바꿉니다</string>
     <string name="summary_checkbox_vibrate_osc">가상 컨트롤러에서 장치를 진동하여 게임패드 진동을 구현합니다</string>
     <string name="title_checkbox_vibrate_osc">진동 활성화</string>

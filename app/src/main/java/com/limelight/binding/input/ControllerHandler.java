@@ -115,6 +115,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final Activity activityContext;
     private final double stickDeadzone;
     private final InputDeviceContext defaultContext = new InputDeviceContext();
+    private boolean oscControllerArrivalSent = false;
     private final GameGestures gestures;
     private final InputManager inputManager;
     private final Vibrator deviceVibrator;
@@ -2784,10 +2785,48 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         return true;
     }
 
+    /**
+     * The on-screen virtual controller never goes through {@link #assignControllerNumberIfNeeded}
+     * (it's pre-assigned to controller 0 in the constructor), so it never sends a controller
+     * arrival event on its own - the host then defaults to treating it as a plain Xbox-style
+     * pad. That's fine for most games, but some only show the right button prompts, or only
+     * recognize certain inputs, when the pad self-reports as a PlayStation-style (DualSense)
+     * controller instead. Send one arrival event the first time the OSC is actually used,
+     * reporting whichever type the player picked in settings.
+     */
+    private void sendOscControllerArrivalIfNeeded() {
+        if (oscControllerArrivalSent) {
+            return;
+        }
+        oscControllerArrivalSent = true;
+
+        byte type = "dualsense".equals(prefConfig.oscControllerType) ?
+                MoonBridge.LI_CTYPE_PS : MoonBridge.LI_CTYPE_XBOX;
+
+        // The full set of buttons the on-screen controller layout can send, regardless of
+        // which ones are shown/hidden in the current layout.
+        int supportedButtonFlags =
+                ControllerPacket.A_FLAG | ControllerPacket.B_FLAG |
+                ControllerPacket.X_FLAG | ControllerPacket.Y_FLAG |
+                ControllerPacket.UP_FLAG | ControllerPacket.DOWN_FLAG |
+                ControllerPacket.LEFT_FLAG | ControllerPacket.RIGHT_FLAG |
+                ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG |
+                ControllerPacket.PLAY_FLAG | ControllerPacket.BACK_FLAG |
+                ControllerPacket.LS_CLK_FLAG | ControllerPacket.RS_CLK_FLAG |
+                ControllerPacket.SPECIAL_BUTTON_FLAG;
+
+        short capabilities = MoonBridge.LI_CCAP_ANALOG_TRIGGERS;
+
+        conn.sendControllerArrivalEvent((byte) defaultContext.controllerNumber, getActiveControllerMask(),
+                type, supportedButtonFlags, capabilities);
+    }
+
     public void reportOscState(int buttonFlags,
                                short leftStickX, short leftStickY,
                                short rightStickX, short rightStickY,
                                byte leftTrigger, byte rightTrigger) {
+        sendOscControllerArrivalIfNeeded();
+
         defaultContext.leftStickX = leftStickX;
         defaultContext.leftStickY = leftStickY;
 

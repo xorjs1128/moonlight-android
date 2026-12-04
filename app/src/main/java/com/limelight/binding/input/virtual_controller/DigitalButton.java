@@ -138,17 +138,24 @@ public class DigitalButton extends VirtualControllerElement {
         // set transparent background
         canvas.drawColor(Color.TRANSPARENT);
 
-        paint.setTextSize(getPercent(getWidth(), 25));
-        paint.setTextAlign(Paint.Align.CENTER);
-        paint.setStrokeWidth(getDefaultStrokeWidth());
+        paint.setAntiAlias(true);
 
-        paint.setColor(isPressed() ? pressedColor : getDefaultColor());
-        paint.setStyle(Paint.Style.STROKE);
+        float strokeWidth = getDefaultStrokeWidth();
+        int outlineColor = isPressed() ? pressedColor : getDefaultColor();
+        int fillColor = isPressed() ? getPressedFillColor() : getDefaultFillColor();
 
-        rect.left = rect.top = paint.getStrokeWidth();
+        rect.left = rect.top = strokeWidth;
         rect.right = getWidth() - rect.left;
         rect.bottom = getHeight() - rect.top;
 
+        // Frosted-glass fill first, then a crisp outline on top, instead of a bare ring.
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(fillColor);
+        canvas.drawOval(rect, paint);
+
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(strokeWidth);
+        paint.setColor(outlineColor);
         canvas.drawOval(rect, paint);
 
         if (icon != -1) {
@@ -156,9 +163,15 @@ public class DigitalButton extends VirtualControllerElement {
             d.setBounds(5, 5, getWidth() - 5, getHeight() - 5);
             d.draw(canvas);
         } else {
-            paint.setStyle(Paint.Style.FILL_AND_STROKE);
-            paint.setStrokeWidth(getDefaultStrokeWidth()/2);
+            // A steady white label reads clearly on any fill color/game background, with a
+            // soft shadow so it still stands out over light scenes.
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(Color.WHITE);
+            paint.setShadowLayer(strokeWidth / 2f, 0, 0, 0x99000000);
+            paint.setTextSize(getPercent(getWidth(), 25));
+            paint.setTextAlign(Paint.Align.CENTER);
             canvas.drawText(text, getPercent(getWidth(), 50), getPercent(getHeight(), 63), paint);
+            paint.clearShadowLayer();
         }
     }
 

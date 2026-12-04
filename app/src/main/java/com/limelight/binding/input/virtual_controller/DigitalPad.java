@@ -8,6 +8,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.view.MotionEvent;
 
 import java.util.ArrayList;
@@ -25,6 +27,10 @@ public class DigitalPad extends VirtualControllerElement {
     private static final int DPAD_MARGIN = 5;
 
     private final Paint paint = new Paint();
+    private final Path crossPath = new Path();
+    private final Path hBarPath = new Path();
+    private final Path vBarPath = new Path();
+    private final RectF rect = new RectF();
 
     public DigitalPad(VirtualController controller, Context context) {
         super(controller, context, EID_DPAD);
@@ -39,113 +45,60 @@ public class DigitalPad extends VirtualControllerElement {
         // set transparent background
         canvas.drawColor(Color.TRANSPARENT);
 
-        paint.setTextSize(getPercent(getCorrectWidth(), 20));
-        paint.setTextAlign(Paint.Align.CENTER);
-        paint.setStrokeWidth(getDefaultStrokeWidth());
+        paint.setAntiAlias(true);
 
-        if (direction == DIGITAL_PAD_DIRECTION_NO_DIRECTION) {
-            // draw no direction rect
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setColor(getDefaultColor());
-            canvas.drawRect(
-                    getPercent(getWidth(), 36), getPercent(getHeight(), 36),
-                    getPercent(getWidth(), 63), getPercent(getHeight(), 63),
-                    paint
-            );
+        float strokeWidth = getDefaultStrokeWidth();
+        float margin = strokeWidth + DPAD_MARGIN;
+        float cornerRadius = getPercent(Math.min(getWidth(), getHeight()), 12);
+
+        // Build one solid cross/plus shape (a union of a horizontal and a vertical rounded
+        // bar) instead of four separate rectangle outlines stitched together with diagonal
+        // corner lines - that always left visible seams and gaps at the joints.
+        hBarPath.reset();
+        rect.set(margin, getPercent(getHeight(), 33), getWidth() - margin, getPercent(getHeight(), 66));
+        hBarPath.addRoundRect(rect, cornerRadius, cornerRadius, Path.Direction.CW);
+
+        vBarPath.reset();
+        rect.set(getPercent(getWidth(), 33), margin, getPercent(getWidth(), 66), getHeight() - margin);
+        vBarPath.addRoundRect(rect, cornerRadius, cornerRadius, Path.Direction.CW);
+
+        crossPath.reset();
+        crossPath.op(hBarPath, vBarPath, Path.Op.UNION);
+
+        // Base pad: frosted-glass fill + a single crisp outline around the whole cross.
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(getDefaultFillColor());
+        canvas.drawPath(crossPath, paint);
+
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(strokeWidth);
+        paint.setColor(getDefaultColor());
+        canvas.drawPath(crossPath, paint);
+
+        if (direction != DIGITAL_PAD_DIRECTION_NO_DIRECTION) {
+            // Highlight only the pressed arm(s), clipped to the cross so the highlight
+            // never pokes outside the rounded outline.
+            canvas.save();
+            canvas.clipPath(crossPath);
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(pressedColor);
+
+            if ((direction & DIGITAL_PAD_DIRECTION_LEFT) > 0) {
+                canvas.drawRect(0, getPercent(getHeight(), 33), getPercent(getWidth(), 50), getPercent(getHeight(), 66), paint);
+            }
+            if ((direction & DIGITAL_PAD_DIRECTION_RIGHT) > 0) {
+                canvas.drawRect(getPercent(getWidth(), 50), getPercent(getHeight(), 33), getWidth(), getPercent(getHeight(), 66), paint);
+            }
+            if ((direction & DIGITAL_PAD_DIRECTION_UP) > 0) {
+                canvas.drawRect(getPercent(getWidth(), 33), 0, getPercent(getWidth(), 66), getPercent(getHeight(), 50), paint);
+            }
+            if ((direction & DIGITAL_PAD_DIRECTION_DOWN) > 0) {
+                canvas.drawRect(getPercent(getWidth(), 33), getPercent(getHeight(), 50), getPercent(getWidth(), 66), getHeight(), paint);
+            }
+
+            canvas.restore();
         }
-
-        // draw left rect
-        paint.setColor(
-                (direction & DIGITAL_PAD_DIRECTION_LEFT) > 0 ? pressedColor : getDefaultColor());
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawRect(
-                paint.getStrokeWidth()+DPAD_MARGIN, getPercent(getHeight(), 33),
-                getPercent(getWidth(), 33), getPercent(getHeight(), 66),
-                paint
-        );
-
-
-        // draw up rect
-        paint.setColor(
-                (direction & DIGITAL_PAD_DIRECTION_UP) > 0 ? pressedColor : getDefaultColor());
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawRect(
-                getPercent(getWidth(), 33), paint.getStrokeWidth()+DPAD_MARGIN,
-                getPercent(getWidth(), 66), getPercent(getHeight(), 33),
-                paint
-        );
-
-        // draw right rect
-        paint.setColor(
-                (direction & DIGITAL_PAD_DIRECTION_RIGHT) > 0 ? pressedColor : getDefaultColor());
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawRect(
-                getPercent(getWidth(), 66), getPercent(getHeight(), 33),
-                getWidth() - (paint.getStrokeWidth()+DPAD_MARGIN), getPercent(getHeight(), 66),
-                paint
-        );
-
-        // draw down rect
-        paint.setColor(
-                (direction & DIGITAL_PAD_DIRECTION_DOWN) > 0 ? pressedColor : getDefaultColor());
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawRect(
-                getPercent(getWidth(), 33), getPercent(getHeight(), 66),
-                getPercent(getWidth(), 66), getHeight() - (paint.getStrokeWidth()+DPAD_MARGIN),
-                paint
-        );
-
-        // draw left up line
-        paint.setColor((
-                        (direction & DIGITAL_PAD_DIRECTION_LEFT) > 0 &&
-                                (direction & DIGITAL_PAD_DIRECTION_UP) > 0
-                ) ? pressedColor : getDefaultColor()
-        );
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawLine(
-                paint.getStrokeWidth()+DPAD_MARGIN, getPercent(getHeight(), 33),
-                getPercent(getWidth(), 33), paint.getStrokeWidth()+DPAD_MARGIN,
-                paint
-        );
-
-        // draw up right line
-        paint.setColor((
-                        (direction & DIGITAL_PAD_DIRECTION_UP) > 0 &&
-                                (direction & DIGITAL_PAD_DIRECTION_RIGHT) > 0
-                ) ? pressedColor : getDefaultColor()
-        );
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawLine(
-                getPercent(getWidth(), 66), paint.getStrokeWidth()+DPAD_MARGIN,
-                getWidth() - (paint.getStrokeWidth()+DPAD_MARGIN), getPercent(getHeight(), 33),
-                paint
-        );
-
-        // draw right down line
-        paint.setColor((
-                        (direction & DIGITAL_PAD_DIRECTION_RIGHT) > 0 &&
-                                (direction & DIGITAL_PAD_DIRECTION_DOWN) > 0
-                ) ? pressedColor : getDefaultColor()
-        );
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawLine(
-                getWidth()-paint.getStrokeWidth(), getPercent(getHeight(), 66),
-                getPercent(getWidth(), 66), getHeight()-(paint.getStrokeWidth()+DPAD_MARGIN),
-                paint
-        );
-
-        // draw down left line
-        paint.setColor((
-                        (direction & DIGITAL_PAD_DIRECTION_DOWN) > 0 &&
-                                (direction & DIGITAL_PAD_DIRECTION_LEFT) > 0
-                ) ? pressedColor : getDefaultColor()
-        );
-        paint.setStyle(Paint.Style.STROKE);
-        canvas.drawLine(
-                getPercent(getWidth(), 33), getHeight()-(paint.getStrokeWidth()+DPAD_MARGIN),
-                paint.getStrokeWidth()+DPAD_MARGIN, getPercent(getHeight(), 66),
-                paint
-        );
     }
 
     private void newDirectionCallback(int direction) {

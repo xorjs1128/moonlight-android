@@ -301,35 +301,42 @@ public class AnalogStick extends VirtualControllerElement {
             return;
         }
 
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(getDefaultStrokeWidth());
+        paint.setAntiAlias(true);
 
-        // draw outer circle
-        if (!isPressed() || click_state == CLICK_STATE.SINGLE) {
-            paint.setColor(getDefaultColor());
-        } else {
-            paint.setColor(pressedColor);
-        }
+        boolean moved = stick_state == STICK_STATE.MOVED_IN_DEAD_ZONE || stick_state == STICK_STATE.MOVED_ACTIVE;
+        boolean activeLook = isPressed() && click_state != CLICK_STATE.SINGLE;
+
+        // Base pad: a faint frosted-glass disc instead of a bare outline, so the whole
+        // movement range reads as one surface rather than two disconnected rings.
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(activeLook ? getPressedFillColor() : getDefaultFillColor());
         canvas.drawCircle(center_x, center_y, radius_complete, paint);
 
-        paint.setColor(getDefaultColor());
-        // draw dead zone
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(getDefaultStrokeWidth());
+        paint.setColor(activeLook ? pressedColor : getDefaultColor());
+        canvas.drawCircle(center_x, center_y, radius_complete, paint);
+
+        // Dead zone: a thin, subtle ring so it reads as a reference line, not a second button.
+        paint.setStrokeWidth(getDefaultStrokeWidth() / 2f);
+        paint.setColor(getDefaultColor() & 0x80FFFFFF);
         canvas.drawCircle(center_x, center_y, radius_dead_zone, paint);
 
-        // draw stick depending on state
-        switch (stick_state) {
-            case NO_MOVEMENT: {
-                paint.setColor(getDefaultColor());
-                canvas.drawCircle(center_x, center_y, radius_analog_stick, paint);
-                break;
-            }
-            case MOVED_IN_DEAD_ZONE:
-            case MOVED_ACTIVE: {
-                paint.setColor(pressedColor);
-                canvas.drawCircle(position_stick_x, position_stick_y, radius_analog_stick, paint);
-                break;
-            }
-        }
+        // The thumb cap: a solid filled knob (not another hollow ring) so it's obvious at a
+        // glance where the stick currently sits, with a soft shadow for a little depth.
+        float knobX = moved ? position_stick_x : center_x;
+        float knobY = moved ? position_stick_y : center_y;
+
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(moved ? pressedColor : getDefaultColor());
+        paint.setShadowLayer(radius_analog_stick * 0.3f, 0, radius_analog_stick * 0.12f, 0x66000000);
+        canvas.drawCircle(knobX, knobY, radius_analog_stick, paint);
+        paint.clearShadowLayer();
+
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(getDefaultStrokeWidth() / 2f);
+        paint.setColor(0x80FFFFFF);
+        canvas.drawCircle(knobX, knobY, radius_analog_stick, paint);
     }
 
     private void updatePosition(long eventTime) {

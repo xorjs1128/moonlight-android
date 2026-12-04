@@ -42,11 +42,14 @@ public abstract class VirtualControllerElement extends View {
 
     private final Paint paint = new Paint();
 
-    private int normalColor = 0xF0888888;
-    protected int pressedColor = 0xF00000FF;
-    private int configMoveColor = 0xF0FF0000;
-    private int configResizeColor = 0xF0FF00FF;
-    private int configSelectedColor = 0xF000FF00;
+    // A softer, more modern "frosted glass" palette: a light, semi-transparent outline/fill
+    // at rest, and a clearer accent color while pressed, instead of the old flat mid-gray
+    // and saturated primary colors.
+    private int normalColor = 0xB3EAEAEA;
+    protected int pressedColor = 0xE64FC3F7;
+    private int configMoveColor = 0xE6FF5252;
+    private int configResizeColor = 0xE6FF4FD8;
+    private int configSelectedColor = 0xE669F0AE;
 
     protected int startSize_x;
     protected int startSize_y;
@@ -169,6 +172,17 @@ public abstract class VirtualControllerElement extends View {
     protected int getDefaultStrokeWidth() {
         DisplayMetrics screen = getResources().getDisplayMetrics();
         return (int)(screen.heightPixels*0.004f);
+    }
+
+    /** A faint translucent fill to go under {@link #getDefaultColor()}'s outline, for a
+     *  cleaner "glass" look instead of a bare outline on top of the game. */
+    protected int getDefaultFillColor() {
+        return (0x2A << 24) | (getDefaultColor() & 0x00FFFFFF);
+    }
+
+    /** A brighter, more opaque fill to go under {@link #pressedColor}'s outline while held. */
+    protected int getPressedFillColor() {
+        return (0x80 << 24) | (pressedColor & 0x00FFFFFF);
     }
 
     protected void showConfigurationDialog() {

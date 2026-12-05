@@ -331,11 +331,11 @@ public abstract class VirtualControllerElement extends View {
 
 
     public void setOpacity(int opacity) {
-        int hexOpacity = opacity * 255 / 100;
-        this.normalColor = (hexOpacity << 24) | (normalColor & 0x00FFFFFF);
-        this.pressedColor = (hexOpacity << 24) | (pressedColor & 0x00FFFFFF);
-
-        invalidate();
+        // View's own alpha blends everything this element draws - fill, outline, icon/text,
+        // shadow, and the edit-mode selection rect - as one layer, instead of baking an alpha
+        // into each color separately (which stopped covering the fill color once
+        // onElementDraw() started deriving fill colors from the outline colors directly).
+        setAlpha(Math.max(0, Math.min(100, opacity)) / 100f);
     }
 
     protected final float getPercent(float value, float percent) {

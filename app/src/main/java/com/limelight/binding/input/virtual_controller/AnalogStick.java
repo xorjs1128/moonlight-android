@@ -351,14 +351,27 @@ public class AnalogStick extends VirtualControllerElement {
         position_stick_x = center_x - correlated_x;
         position_stick_y = center_y - correlated_y;
 
-        // Stay active even if we're back in the deadzone because we know the user is actively
-        // giving analog stick input and we don't want to snap back into the deadzone.
-        // We also release the deadzone if the user keeps the stick pressed for a bit to allow
-        // them to make precise movements.
-        stick_state = (stick_state == STICK_STATE.MOVED_ACTIVE ||
-                eventTime - timeLastClick > timeoutDeadzone ||
-                movement_radius > radius_dead_zone) ?
-                STICK_STATE.MOVED_ACTIVE : STICK_STATE.MOVED_IN_DEAD_ZONE;
+        if (stickMode == StickMode.TRACKPAD) {
+            // The dead-zone/"hold still for a bit to unlock precision" model below is built
+            // for a stick with a persistent anchor, where movement_radius is the cumulative
+            // distance from touch-down. TRACKPAD mode re-anchors to the previous touch point
+            // on every move event instead, so movement_radius here is just that single
+            // event's delta - almost always smaller than the dead zone. Gating on it (and on
+            // a 150ms hold timer that makes no sense for a continuously-moving delta tracker)
+            // was suppressing the first ~150ms of every drag, and sometimes effectively all
+            // of a short one. Every move in this mode is real, intentional input - report it
+            // immediately.
+            stick_state = STICK_STATE.MOVED_ACTIVE;
+        } else {
+            // Stay active even if we're back in the deadzone because we know the user is actively
+            // giving analog stick input and we don't want to snap back into the deadzone.
+            // We also release the deadzone if the user keeps the stick pressed for a bit to allow
+            // them to make precise movements.
+            stick_state = (stick_state == STICK_STATE.MOVED_ACTIVE ||
+                    eventTime - timeLastClick > timeoutDeadzone ||
+                    movement_radius > radius_dead_zone) ?
+                    STICK_STATE.MOVED_ACTIVE : STICK_STATE.MOVED_IN_DEAD_ZONE;
+        }
 
         //  trigger move event if state active
         if (stick_state == STICK_STATE.MOVED_ACTIVE) {

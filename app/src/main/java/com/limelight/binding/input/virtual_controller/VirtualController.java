@@ -5,12 +5,15 @@
 package com.limelight.binding.input.virtual_controller;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.limelight.LimeLog;
@@ -58,6 +61,13 @@ public class VirtualController {
     ControllerInputContext inputContext = new ControllerInputContext();
 
     private Button buttonConfigure = null;
+
+    // TEMPORARY diagnostic overlay for the trackpad-stick-not-recognized investigation.
+    // Shows the live client-side stick values on screen so we can tell whether the OSC is
+    // actually producing non-zero output (a host/game-side issue) or not (a client bug).
+    // Safe to remove once that's confirmed either way.
+    private static final boolean DEBUG_SHOW_STICK_VALUES = true;
+    private TextView debugStickText = null;
 
     private List<VirtualControllerElement> elements = new ArrayList<>();
 
@@ -114,6 +124,20 @@ public class VirtualController {
             }
         });
 
+        if (DEBUG_SHOW_STICK_VALUES) {
+            debugStickText = new TextView(context);
+            debugStickText.setTextColor(Color.YELLOW);
+            debugStickText.setTextSize(14);
+            debugStickText.setBackgroundColor(0xAA000000);
+            debugStickText.setPadding(12, 6, 12, 6);
+            debugStickText.setText("RS: 0, 0");
+            FrameLayout.LayoutParams debugParams = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+            debugParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            debugParams.topMargin = 60;
+            frame_layout.addView(debugStickText, debugParams);
+            debugStickText.bringToFront();
+        }
     }
 
     Handler getHandler() {
@@ -293,6 +317,10 @@ public class VirtualController {
 
         // Apply user preferences onto the default layout
         VirtualControllerConfigurationLoader.loadFromPreferences(this, context);
+
+        if (DEBUG_SHOW_STICK_VALUES && debugStickText != null) {
+            debugStickText.bringToFront();
+        }
     }
 
     public ControllerMode getControllerMode() {
@@ -309,6 +337,12 @@ public class VirtualController {
         _DBG("RIGHT_TRIGGER " + inputContext.rightTrigger);
         _DBG("LEFT STICK X: " + inputContext.leftStickX + " Y: " + inputContext.leftStickY);
         _DBG("RIGHT STICK X: " + inputContext.rightStickX + " Y: " + inputContext.rightStickY);
+
+        if (DEBUG_SHOW_STICK_VALUES && debugStickText != null) {
+            debugStickText.setText(
+                    "LS: " + inputContext.leftStickX + ", " + inputContext.leftStickY +
+                    "  RS: " + inputContext.rightStickX + ", " + inputContext.rightStickY);
+        }
 
         if (controllerHandler != null) {
             controllerHandler.reportOscState(

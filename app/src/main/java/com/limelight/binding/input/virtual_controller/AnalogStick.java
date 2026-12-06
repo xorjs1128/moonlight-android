@@ -164,6 +164,18 @@ public class AnalogStick extends VirtualControllerElement {
     /** Multiplies the raw per-event touch delta in TRACKPAD mode before it is clamped. */
     private static final float TRACKPAD_SENSITIVITY = 1.5f;
 
+    /**
+     * In TRACKPAD mode, the finger-travel distance (in px, after TRACKPAD_SENSITIVITY) that
+     * counts as a full stick deflection, as a fraction of the screen's shorter dimension.
+     * This is intentionally independent of the element's own on-screen size: TRACKPAD mode
+     * draws nothing, so people often enlarge its hit area just to have more room to swipe in.
+     * Normalizing against the element's own radius (as FIXED/FLOATING correctly do, since
+     * their size IS the stick's physical travel range) made a bigger hit area quietly dilute
+     * every delta by the same amount, to the point of being barely noticeable - exactly the
+     * "very slight movement" symptom this fixes.
+     */
+    private static final float TRACKPAD_FULL_DEFLECTION_SCREEN_FRACTION = 0.12f;
+
     /** How long to wait after the last move event before snapping TRACKPAD output to zero. */
     private static final long TRACKPAD_RECENTER_DELAY_MS = 80;
 
@@ -243,6 +255,21 @@ public class AnalogStick extends VirtualControllerElement {
      */
     public void setStickMode(StickMode stickMode) {
         this.stickMode = stickMode;
+    }
+
+    /**
+     * The finger-travel radius (in element-local px) that counts as a full stick deflection.
+     * For FIXED/FLOATING this is the element's own drawable travel range (its size IS the
+     * physical throw of the stick). For TRACKPAD it is a fixed fraction of the screen instead,
+     * since that mode's hit area size is unrelated to how sensitive it should feel - see
+     * {@link #TRACKPAD_FULL_DEFLECTION_SCREEN_FRACTION}.
+     */
+    private float getFullDeflectionRadius() {
+        if (stickMode == StickMode.TRACKPAD) {
+            android.util.DisplayMetrics screen = getResources().getDisplayMetrics();
+            return Math.min(screen.widthPixels, screen.heightPixels) * TRACKPAD_FULL_DEFLECTION_SCREEN_FRACTION;
+        }
+        return radius_complete - radius_analog_stick;
     }
 
     private void notifyOnMovement(float x, float y) {
@@ -341,7 +368,7 @@ public class AnalogStick extends VirtualControllerElement {
 
     private void updatePosition(long eventTime) {
         // get 100% way
-        float complete = radius_complete - radius_analog_stick;
+        float complete = getFullDeflectionRadius();
 
         // calculate relative way
         float correlated_y = (float) (Math.sin(Math.PI / 2 - movement_angle) * (movement_radius));
@@ -436,8 +463,9 @@ public class AnalogStick extends VirtualControllerElement {
             return false;
 
         // chop radius if out of outer circle or near the edge
-        if (movement_radius > (radius_complete - radius_analog_stick)) {
-            movement_radius = radius_complete - radius_analog_stick;
+        float fullDeflectionRadius = getFullDeflectionRadius();
+        if (movement_radius > fullDeflectionRadius) {
+            movement_radius = fullDeflectionRadius;
         }
 
         // handle event depending on action

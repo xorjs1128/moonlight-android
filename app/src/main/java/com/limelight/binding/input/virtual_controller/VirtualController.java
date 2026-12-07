@@ -68,6 +68,7 @@ public class VirtualController {
     // Safe to remove once that's confirmed either way.
     private static final boolean DEBUG_SHOW_STICK_VALUES = true;
     private TextView debugStickText = null;
+    private TextView debugTrackpadText = null;
 
     private List<VirtualControllerElement> elements = new ArrayList<>();
 
@@ -137,6 +138,19 @@ public class VirtualController {
             debugParams.topMargin = 60;
             frame_layout.addView(debugStickText, debugParams);
             debugStickText.bringToFront();
+
+            debugTrackpadText = new TextView(context);
+            debugTrackpadText.setTextColor(Color.CYAN);
+            debugTrackpadText.setTextSize(12);
+            debugTrackpadText.setBackgroundColor(0xAA000000);
+            debugTrackpadText.setPadding(12, 6, 12, 6);
+            debugTrackpadText.setText("");
+            FrameLayout.LayoutParams debugParams2 = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+            debugParams2.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            debugParams2.topMargin = 100;
+            frame_layout.addView(debugTrackpadText, debugParams2);
+            debugTrackpadText.bringToFront();
         }
     }
 
@@ -320,6 +334,16 @@ public class VirtualController {
 
         if (DEBUG_SHOW_STICK_VALUES && debugStickText != null) {
             debugStickText.bringToFront();
+        }
+        if (DEBUG_SHOW_STICK_VALUES && debugTrackpadText != null) {
+            debugTrackpadText.bringToFront();
+        }
+    }
+
+    /** TEMPORARY diagnostic hook - see DEBUG_SHOW_STICK_VALUES above. */
+    public void debugTrackpadInfo(String info) {
+        if (DEBUG_SHOW_STICK_VALUES && debugTrackpadText != null) {
+            debugTrackpadText.setText(info);
         }
     }
 

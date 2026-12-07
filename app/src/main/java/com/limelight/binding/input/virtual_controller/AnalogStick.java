@@ -454,6 +454,8 @@ public class AnalogStick extends VirtualControllerElement {
             // per-event delta for even a hard, fast flick is small - dividing by time is what
             // actually lets "faster" register as "bigger," independent of how finely the
             // platform happens to be sampling.
+            float rawDeltaX = relative_x;
+            float rawDeltaY = relative_y;
             long eventTime = event.getActionMasked() == MotionEvent.ACTION_DOWN ?
                     trackpad_last_event_time : event.getEventTime();
             long dtMs = Math.max(1, eventTime - trackpad_last_event_time);
@@ -463,6 +465,19 @@ public class AnalogStick extends VirtualControllerElement {
             trackpad_last_x = event.getX();
             trackpad_last_y = event.getY();
             trackpad_last_event_time = event.getEventTime();
+
+            // TEMPORARY diagnostic: show the raw numbers behind the final ratio so we can see
+            // exactly which term is responsible if the output is still too small - the raw
+            // per-event pixel delta, the elapsed time between samples, the derived speed, and
+            // the full-deflection threshold it's being compared against.
+            if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
+                float speedX = relative_x / TRACKPAD_SENSITIVITY;
+                float threshold = getFullDeflectionRadius();
+                virtualController.debugTrackpadInfo(String.format(java.util.Locale.US,
+                        "dt=%dms dx=%.1f dy=%.1f spdX=%.0f thr=%.0f dens=%.2f",
+                        dtMs, rawDeltaX, rawDeltaY, speedX, threshold,
+                        getResources().getDisplayMetrics().density));
+            }
 
             // ACTION_DOWN already cleared this callback above; avoid scanning/clearing the
             // Handler queue a second time for the same event.

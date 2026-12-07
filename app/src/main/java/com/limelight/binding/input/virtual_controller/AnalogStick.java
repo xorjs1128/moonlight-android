@@ -161,20 +161,32 @@ public class AnalogStick extends VirtualControllerElement {
     private float trackpad_last_x = 0;
     private float trackpad_last_y = 0;
 
-    /** Multiplies the raw per-event touch delta in TRACKPAD mode before it is clamped. */
+    /** Event time (ms) of the previous TRACKPAD touch sample, to turn each delta into a speed. */
+    private long trackpad_last_event_time = 0;
+
+    /** Multiplies the computed finger speed in TRACKPAD mode before it is clamped. */
     private static final float TRACKPAD_SENSITIVITY = 1.5f;
 
     /**
-     * In TRACKPAD mode, the finger-travel distance (in px, after TRACKPAD_SENSITIVITY) that
-     * counts as a full stick deflection, as a fraction of the screen's shorter dimension.
-     * This is intentionally independent of the element's own on-screen size: TRACKPAD mode
-     * draws nothing, so people often enlarge its hit area just to have more room to swipe in.
-     * Normalizing against the element's own radius (as FIXED/FLOATING correctly do, since
-     * their size IS the stick's physical travel range) made a bigger hit area quietly dilute
-     * every delta by the same amount, to the point of being barely noticeable - exactly the
-     * "very slight movement" symptom this fixes.
+     * In TRACKPAD mode, the finger SPEED (dp/second, converted to px/second via screen
+     * density) that counts as a full stick deflection.
+     *
+     * This used to be a travel DISTANCE instead (a fraction of screen size), normalizing each
+     * touch event's raw pixel delta directly. That looked reasonable on paper but was wrong in
+     * practice: Android delivers touch samples every ~8-16ms regardless of how fast the finger
+     * is actually moving, so even a hard, fast "yank" only moves a handful of pixels within any
+     * single delivered event - the fast motion shows up as many small per-event deltas in quick
+     * succession, not as one single large one. Normalizing that tiny per-sample distance against
+     * a (comparatively huge) full-screen-fraction distance meant the output stayed near-zero no
+     * matter how hard the finger was dragged - exactly the "0.9 on the fixed stick, barely 0.05
+     * on the trackpad stick even at max effort" symptom this fixes.
+     *
+     * Dividing each event's delta by the elapsed time since the previous one converts it into a
+     * speed instead, which is independent of how the touch samples happen to be batched/paced -
+     * a fast flick delivered as many tiny high-frequency samples now reports the same speed as
+     * the same flick delivered as one or two larger samples.
      */
-    private static final float TRACKPAD_FULL_DEFLECTION_SCREEN_FRACTION = 0.12f;
+    private static final float TRACKPAD_FULL_DEFLECTION_DP_PER_SECOND = 1000f;
 
     /** How long to wait after the last move event before snapping TRACKPAD output to zero. */
     private static final long TRACKPAD_RECENTER_DELAY_MS = 80;
@@ -258,16 +270,17 @@ public class AnalogStick extends VirtualControllerElement {
     }
 
     /**
-     * The finger-travel radius (in element-local px) that counts as a full stick deflection.
-     * For FIXED/FLOATING this is the element's own drawable travel range (its size IS the
-     * physical throw of the stick). For TRACKPAD it is a fixed fraction of the screen instead,
-     * since that mode's hit area size is unrelated to how sensitive it should feel - see
-     * {@link #TRACKPAD_FULL_DEFLECTION_SCREEN_FRACTION}.
+     * The magnitude that counts as a full stick deflection, in whatever unit {@code
+     * movement_radius} is currently expressed in. For FIXED/FLOATING this is the element's own
+     * drawable travel range in px (its size IS the physical throw of the stick). For TRACKPAD,
+     * movement_radius instead holds a finger SPEED (px/second - see
+     * {@link #TRACKPAD_FULL_DEFLECTION_DP_PER_SECOND}), independent of the element's own size,
+     * since that mode's hit area is unrelated to how sensitive it should feel.
      */
     private float getFullDeflectionRadius() {
         if (stickMode == StickMode.TRACKPAD) {
-            android.util.DisplayMetrics screen = getResources().getDisplayMetrics();
-            return Math.min(screen.widthPixels, screen.heightPixels) * TRACKPAD_FULL_DEFLECTION_SCREEN_FRACTION;
+            float density = getResources().getDisplayMetrics().density;
+            return TRACKPAD_FULL_DEFLECTION_DP_PER_SECOND * density;
         }
         return radius_complete - radius_analog_stick;
     }
@@ -418,6 +431,7 @@ public class AnalogStick extends VirtualControllerElement {
             // is immediately superseded on the first move event below.
             center_x = event.getX();
             center_y = event.getY();
+            trackpad_last_event_time = event.getEventTime();
             removeCallbacks(trackpadRecenterRunnable);
         }
 
@@ -434,11 +448,21 @@ public class AnalogStick extends VirtualControllerElement {
         relative_y = -(center_y - event.getY());
 
         if (stickMode == StickMode.TRACKPAD) {
-            relative_x *= TRACKPAD_SENSITIVITY;
-            relative_y *= TRACKPAD_SENSITIVITY;
+            // Convert this event's raw pixel delta into a speed (px/second) by dividing by the
+            // elapsed time since the previous sample, instead of using the raw delta directly.
+            // Touch samples arrive every ~8-16ms regardless of finger speed, so the raw
+            // per-event delta for even a hard, fast flick is small - dividing by time is what
+            // actually lets "faster" register as "bigger," independent of how finely the
+            // platform happens to be sampling.
+            long eventTime = event.getActionMasked() == MotionEvent.ACTION_DOWN ?
+                    trackpad_last_event_time : event.getEventTime();
+            long dtMs = Math.max(1, eventTime - trackpad_last_event_time);
+            relative_x = (relative_x * 1000f / dtMs) * TRACKPAD_SENSITIVITY;
+            relative_y = (relative_y * 1000f / dtMs) * TRACKPAD_SENSITIVITY;
 
             trackpad_last_x = event.getX();
             trackpad_last_y = event.getY();
+            trackpad_last_event_time = event.getEventTime();
 
             // ACTION_DOWN already cleared this callback above; avoid scanning/clearing the
             // Handler queue a second time for the same event.

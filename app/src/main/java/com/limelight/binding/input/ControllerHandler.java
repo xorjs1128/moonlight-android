@@ -115,6 +115,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     private final Activity activityContext;
     private final double stickDeadzone;
     private final InputDeviceContext defaultContext = new InputDeviceContext();
+
+    // Newer Sunshine/GFE builds require an explicit controller arrival event (type, supported
+    // buttons, capabilities) before they will accept ANY multi-controller input for a given
+    // controller number - raw input packets for a never-"arrived" controller are now silently
+    // ignored rather than implicitly creating a gamepad the way older hosts did. The on-screen
+    // controller never sent one (reportOscState() below went straight to raw input), which is
+    // why it stopped being recognized at all after updating the host.
+    private boolean oscControllerArrivalSent = false;
     private final GameGestures gestures;
     private final InputManager inputManager;
     private final Vibrator deviceVibrator;
@@ -2788,6 +2796,26 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                short leftStickX, short leftStickY,
                                short rightStickX, short rightStickY,
                                byte leftTrigger, byte rightTrigger) {
+        if (!oscControllerArrivalSent) {
+            oscControllerArrivalSent = true;
+
+            // Standard set of buttons the on-screen controller can actually send: face
+            // buttons, d-pad, shoulder buttons, start/back, and stick clicks. No paddles,
+            // touchpad, or misc (share/mic/capture) buttons - the OSC has none of those.
+            int supportedButtonFlags = ControllerPacket.A_FLAG | ControllerPacket.B_FLAG |
+                    ControllerPacket.X_FLAG | ControllerPacket.Y_FLAG |
+                    ControllerPacket.UP_FLAG | ControllerPacket.DOWN_FLAG |
+                    ControllerPacket.LEFT_FLAG | ControllerPacket.RIGHT_FLAG |
+                    ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG |
+                    ControllerPacket.PLAY_FLAG | ControllerPacket.BACK_FLAG |
+                    ControllerPacket.LS_CLK_FLAG | ControllerPacket.RS_CLK_FLAG |
+                    ControllerPacket.SPECIAL_BUTTON_FLAG;
+
+            conn.sendControllerArrivalEvent((byte) defaultContext.controllerNumber,
+                    getActiveControllerMask(), MoonBridge.LI_CTYPE_XBOX, supportedButtonFlags,
+                    (short) 0);
+        }
+
         defaultContext.leftStickX = leftStickX;
         defaultContext.leftStickY = leftStickY;
 
